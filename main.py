@@ -1,39 +1,49 @@
 import pygame
-from game.game_engine import GameEngine
 
-# Initialize pygame/Start application
+# 🔊 Initialize Sound System FIRST (before pygame.init)
+pygame.mixer.pre_init(frequency=44100, size=-16, channels=2, buffer=512)
 pygame.init()
 
-# Screen dimensions
+from game.game_engine import GameEngine
+
+
+pygame.init()
+
 WIDTH, HEIGHT = 800, 600
 SCREEN = pygame.display.set_mode((WIDTH, HEIGHT))
 pygame.display.set_caption("Ping Pong - Pygame Version")
 
-# Colors
-WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
-
-# Clock
 clock = pygame.time.Clock()
 FPS = 60
 
-# Game loop
 engine = GameEngine(WIDTH, HEIGHT)
 
 def main():
     running = True
+    paused = False
+
     while running:
-        SCREEN.fill(BLACK)
+        dt = clock.tick(FPS) / 1000.0  # <-- IMPORTANT (Time per frame)
+
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
+            elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    running = False
+                elif event.key == pygame.K_SPACE:
+                    paused = not paused  # Pause toggle
+                elif event.key == pygame.K_r:
+                    engine.reset()       # Reset Game
 
-        engine.handle_input()
-        engine.update()
-        engine.render(SCREEN)
+        if not paused:
+            engine.handle_input()
+            engine.update(dt)
 
+        SCREEN.fill(BLACK)
+        engine.render(SCREEN, paused)
         pygame.display.flip()
-        clock.tick(FPS)
 
     pygame.quit()
 

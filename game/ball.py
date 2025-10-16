@@ -1,35 +1,43 @@
+# game/ball.py
 import pygame
+from pygame.math import Vector2 as V2
 import random
 
 class Ball:
     def __init__(self, x, y, width, height, screen_width, screen_height):
         self.original_x = x
         self.original_y = y
-        self.x = x
-        self.y = y
         self.width = width
         self.height = height
         self.screen_width = screen_width
         self.screen_height = screen_height
-        self.velocity_x = random.choice([-5, 5])
-        self.velocity_y = random.choice([-3, 3])
 
-    def move(self):
-        self.x += self.velocity_x
-        self.y += self.velocity_y
+        # continuous position (floats) + previous position
+        self.pos = V2(x, y)
+        self.prev_pos = self.pos.copy()
+        self.velocity = V2(0, 0)  # set on serve by engine
 
-        if self.y <= 0 or self.y + self.height >= self.screen_height:
-            self.velocity_y *= -1
+    def update(self, dt: float):
+        self.prev_pos = self.pos.copy()
+        self.pos += self.velocity * dt
 
-    def check_collision(self, player, ai):
-        if self.rect().colliderect(player.rect()) or self.rect().colliderect(ai.rect()):
-            self.velocity_x *= -1
+    def reset(self, center_only=False):
+        # Center ball; if not center-only, also reverse direction and randomize vertical vel
+        self.pos.update(self.original_x, self.original_y)
+        if not center_only:
+            # typical point reset
+            if self.velocity.x == 0:
+                self.velocity.x = random.choice([-420, 420])
+            else:
+                self.velocity.x *= -1
+            self.velocity.y = random.uniform(-160, 160)
 
-    def reset(self):
-        self.x = self.original_x
-        self.y = self.original_y
-        self.velocity_x *= -1
-        self.velocity_y = random.choice([-3, 3])
+    # ---- helpers ----
+    def rect(self) -> pygame.Rect:
+        r = pygame.Rect(0, 0, self.width, self.height)
+        r.center = (round(self.pos.x), round(self.pos.y))
+        return r
 
-    def rect(self):
-        return pygame.Rect(self.x, self.y, self.width, self.height)
+    def sync_rect(self):
+        # called after snapping pos to an edge so rect matches
+        pass  # rect() computes on the fly
